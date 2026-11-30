@@ -1,0 +1,24 @@
+# data release (GitHub Release asset, not in git)
+data/*
+!data/README.md
+!data/make_data_release.py
+*.tar.gz
+*.tar.gz.part*
+
+# generated inputs / outputs
+images/
+out*.jsonl
+scored*.jsonl
+checks.csv
+derived/
+
+# fonts are not redistributed
+*.ttf
+*.otf
+render/fonts/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/

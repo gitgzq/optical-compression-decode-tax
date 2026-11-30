@@ -1,0 +1,7 @@
+# analysis and reproduce/reproduce_tables.py
+numpy>=1.24
+# rendering (render/)
+Pillow>=10.0
+# inference clients (inference/)
+requests>=2.28
+# optional, only for scoring/datasets.py: pyarrow (QuALITY parquet), transformers (token counts of the full-size sets)
