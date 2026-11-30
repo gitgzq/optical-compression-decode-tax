@@ -249,7 +249,7 @@ def t_ocr(D):
         ev[r["group"]].append(float(r["ocr_recall"]) >= 0.95)
     a, n1 = sum(ev["text3_img0"]), len(ev["text3_img0"]); b, n2 = sum(ev["text3_img3"]), len(ev["text3_img3"])
     check("evidence sentences recovered >= 95%, text-right/image-wrong (%)", "93.3", 100 * a / n1); check("... count (196 of 210)", 196, a, tol=0)
-    check("... both-correct (%)", "94.8", 100 * b / n2); check("... both-correct count (4,132 of 4,359)", 4132, b, tol=0, note="denominator 4,359")
+    check("... both-correct (%)", "94.8", 100 * b / n2); check("... both-correct count (4,134 of 4,359; v1 printed 4,132)", 4134, b, tol=0, note="denominator 4,359")
     check("Fisher exact test p (two-sided)", "0.34", fisher_two_sided(a, n1 - a, b, n2 - b))
     T = {x["art"]: x for x in loaders.read_jsonl(loaders.path(D, "quality", "k3_ocr_transcribe.jsonl")) if "error" not in x}
     rc = np.array([T[k]["recall"] for k in sorted(T)])
@@ -292,7 +292,7 @@ def t_rate(D, Q, L, sw):
     rows = [("Kimi-K3 QuALITY", Q["Kimi-K3 T=0.8 x5"], 5, ("1.78", "2.07", "0.41", "0.26")), ("Kimi-K3 LongBench", L["K3"], 5, ("1.77", "2.97", "0.22", "0.21")),
             ("DeepSeek 20px QuALITY", Q["DeepSeek 20px x3"], 4, ("1.97", "2.47", "0.34", "0.20")), ("DeepSeek 20px LongBench", L["DS20"], 4, ("1.84", "2.59", "0.29", "0.19")),
             ("DeepSeek 28px QuALITY", Q["DeepSeek 28px x3"], 4, ("1.03", "1.55", "0.05", "0.20")), ("Qwen 19px QuALITY", Q["Qwen 19px"], 5, ("1.36", "2.14", "0.23", "0.59")),
-            ("GLM 16px QuALITY", Q["GLM 16px"], 5, ("1.43", "2.12", "0.27", "0.82")), ("GLM 18px QuALITY", Q["GLM 18px"], 5, ("1.13", "1.53", "0.22", "0.82")),
+            ("GLM 16px QuALITY", Q["GLM 16px"], 5, ("1.43", "2.12", "0.27", "0.81")), ("GLM 18px QuALITY", Q["GLM 18px"], 5, ("1.13", "1.53", "0.22", "0.81")),
             ("Glyph QuALITY", Q["Glyph"], 5, ("1.79", "1.13", "3.45", "0.67"))]
     for name, d, w, pv in rows:
         c, r = cost.ratios(d); E, need = cost.exchange_rate(d, w); Ed = (1 - 1 / round(c, 2)) / (round(r, 2) - 1)

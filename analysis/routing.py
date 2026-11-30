@@ -188,21 +188,34 @@ def simple_oracle(d, w):
     return float(np.where(use, ci, ct).sum() / ct.sum()), macro(d, np.where(use, d["si"], d["st"])) - macro(d, d["st"])
 
 
-def cross_sample_oracle(data, model, arm, w=5):
-    """Qwen/GLM: decide per question from the other samples' mean bill, bill on the held-out sample (3-fold)."""
+def _knapsack(S, loss, budget):
+    """Take every sample with S > 0 that loses no accuracy, then add the rest by S / loss until the accuracy budget is used."""
+    m = (S > 0) & (loss <= 0); b = budget - loss[m].sum()
+    c = np.where((S > 0) & (loss > 0))[0]; c = c[np.argsort(-S[c] / loss[c])]
+    for i in c:
+        if loss[i] <= b: m[i] = True; b -= loss[i]
+    return m
+
+
+def cross_sample_oracle(data, model, arm, w=5, budget=1.0):
+    """Qwen/GLM (Sec. 6, "oracle that decides from other samples"): for each sample, the saving S and the accuracy
+    difference are replaced by their means over the OTHER samples of the same question; questions are then chosen by a
+    knapsack within a `budget`-point accuracy budget, and the decision is billed on the held-out sample. Because the
+    decision uses other samples, the realised loss can exceed the budget."""
     fn = loaders.path(data, "quality", f"{model}.jsonl"); R = collections.defaultdict(dict)
     for x in loaders.read_jsonl(fn):
         if x["arm"] in ("text", arm):
             R[(x["art"], x["qi"])].setdefault(x["rep"], {})[x["arm"]] = (x["prompt_tokens"], x["completion_tokens"], float(x["correct"]))
-    bt = bi = 0; ok = []; okt = []
-    for q, reps in R.items():
-        reps = {r: v for r, v in reps.items() if len(v) == 2}
-        for h in reps:
-            oth = [reps[r] for r in reps if r != h]
-            c_i = np.mean([x[arm][0] + w * x[arm][1] for x in oth]); c_t = np.mean([x["text"][0] + w * x["text"][1] for x in oth])
-            x = reps[h]; a = arm if c_i < c_t else "text"
-            bt += x["text"][0] + w * x["text"][1]; bi += x[a][0] + w * x[a][1]; ok.append(x[a][2]); okt.append(x["text"][2])
-    return float(bi / bt), float(100 * (np.mean(ok) - np.mean(okt)))
+    qs = sorted(R); reps = sorted({r for q in qs for r in R[q] if len(R[q][r]) == 2})
+    rows = [(q, r) for q in qs for r in reps if len(R[q].get(r, {})) == 2]
+    A = lambda a, j: np.array([R[q][r][a][j] for q, r in rows], float)
+    pt, dt, st, pv, dv, si = A("text", 0), A("text", 1), A("text", 2), A(arm, 0), A(arm, 1), A(arm, 2)
+    def other(a, j):
+        return np.array([np.mean([R[q][s][a][j] for s in reps if s != r and len(R[q].get(s, {})) == 2] or [np.nan]) for q, r in rows])
+    n = len(rows); bt = (pt + w * dt).sum()
+    So = (pt + w * other("text", 1)) - (pv + w * other(arm, 1)); losso = (other("text", 2) - other(arm, 2)) / n * 100
+    m = _knapsack(So, losso, budget)
+    return float(np.where(m, pv + w * dv, pt + w * dt).sum() / bt), float(100 * (np.where(m, si, st).mean() - st.mean()))
 
 
 # ---------------------------------------------------------------- Measure Transport (Tang et al. 2026)
